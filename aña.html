@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master EDO Solver v2</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/algebrite@1.4.0/dist/algebrite.bundle-for-browser.min.js"></script>
+    
+    <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']] },
+      svg: { fontCache: 'global' }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --accent-color: #764ba2;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .main-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 850px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px;
+            background: rgba(255,255,255,0.5);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .nav-pills .nav-link {
+            color: #666;
+            font-weight: 500;
+            border-radius: 50px;
+            padding: 8px 25px;
+            transition: all 0.3s;
+        }
+        
+        .nav-pills .nav-link.active {
+            background-color: var(--accent-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.3);
+        }
+
+        .input-group-custom label {
+            font-size: 0.85rem;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .form-control {
+            border-radius: 12px;
+            border: 2px solid #eef2f7;
+            padding: 12px;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-color);
+            box-shadow: none;
+        }
+
+        .btn-solve {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 25px;
+            transition: 0.2s;
+        }
+
+        .btn-solve:hover {
+            background: #5b3a7d;
+            transform: translateY(-2px);
+        }
+
+        .result-container {
+            background: #fff;
+            border-radius: 16px;
+            padding: 30px;
+            margin-top: 30px;
+            display: none;
+            border: 1px solid #eef2f7;
+        }
+
+        .badge-info-custom {
+            background: #eef2ff;
+            color: var(--accent-color);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            border: 1px solid #dbeafe;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-card">
+    <div class="header">
+        <h2 style="font-weight:600; color:#333;">Calculadora EDO</h2>
+        <p class="text-muted small">Soluciones paso a paso</p>
+        
+        <ul class="nav nav-pills justify-content-center mt-3" id="pills-tab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#panel-sep">Separables</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#panel-exact">Exactas</button>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body p-4 p-md-5">
+        <div class="tab-content">
+            
+            <div class="tab-pane fade show active" id="panel-sep">
+                <div class="text-center mb-4">
+                    <span class="badge-info-custom">Forma: dy/dx = f(x) · g(y)</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 input-group-custom">
+                        <label>Función f(x)</label>
+                        <input type="text" class="form-control" id="sep_fx" placeholder="Ej: x (Solo x)">
+                    </div>
+                    <div class="col-md-6 input-group-custom">
+                        <label>Función g(y)</label>
+                        <input type="text" class="form-control" id="sep_gy" placeholder="Ej: y (Solo y)">
+                    </div>
+                </div>
+                <button class="btn-solve" onclick="solveSeparable()">Resolver Separable</button>
+                <div id="resSep" class="result-container">
+                    <div id="outSep" style="font-size:1.15em; color:#2d3748;"></div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="panel-exact">
+                <div class="text-center mb-4">
+                    <span class="badge-info-custom">Forma: M(x,y)dx + N(x,y)dy = 0</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6 input-group-custom">
+                        <label>M(x, y) [Termino dx]</label>
+                        <input type="text" class="form-control" id="exa_M" placeholder="Ej: 2*x*y">
+                    </div>
+                    <div class="col-md-6 input-group-custom">
+                        <label>N(x, y) [Termino dy]</label>
+                        <input type="text" class="form-control" id="exa_N" placeholder="Ej: x^2 + 1">
+                    </div>
+                </div>
+                <button class="btn-solve" onclick="solveExact()">Verificar y Resolver</button>
+                <div id="resExact" class="result-container">
+                    <div id="outExact" style="font-size:1.15em; color:#2d3748;"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Utilidad para limpiar LaTeX ---
+    const clean = (expr) => {
+        let s = expr.toString();
+        s = s.replace(/log/g, "\\ln");
+        s = s.replace(/\*/g, " \\cdot ");
+        s = s.replace(/sin/g, "\\sin");
+        s = s.replace(/cos/g, "\\cos");
+        s = s.replace(/exp\((.*?)\)/g, "e^{$1}"); // Convertir exp() a e^{}
+        return s;
+    };
+
+    // --- LÓGICA SEPARABLES (Con Despeje Explícito) ---
+    function solveSeparable() {
+        let fx = document.getElementById("sep_fx").value;
+        let gy = document.getElementById("sep_gy").value;
+        let out = document.getElementById("outSep");
+        let box = document.getElementById("resSep");
+
+        if(!fx || !gy) return Swal.fire("Atención", "Rellena f(x) y g(y)", "warning");
+        if(fx.includes('y')) return Swal.fire("Error", "f(x) no debe tener 'y'", "error");
+        if(gy.includes('x')) return Swal.fire("Error", "g(y) no debe tener 'x'", "error");
+
+        try {
+            // Integramos
+            let intLeftRaw = Algebrite.run(`integral(1/(${gy}), y)`);
+            let intRightRaw = Algebrite.run(`integral(${fx}, x)`);
+
+            let intLeft = clean(intLeftRaw);
+            let intRight = clean(intRightRaw);
+
+            // Base de la respuesta (Implícita)
+            let steps = `
+                $$ \\text{Separamos variables:} $$
+                $$ \\frac{1}{${gy}} dy = (${fx}) dx $$
+                <hr style="opacity:0.2; margin:15px 0">
+                $$ \\text{Integramos ambos lados:} $$
+                $$ \\int \\frac{1}{${gy}} dy = \\int (${fx}) dx $$
+                $$ \\color{#764ba2}{${intLeft}} = \\color{#764ba2}{${intRight} + C_1} $$
+                <div class="text-center mt-3 mb-3 text-muted small">Solución Implícita</div>
+            `;
+
+            // --- LÓGICA DE DESPEJE (NUEVO) ---
+            // Verificamos si la integral izquierda es un logaritmo natural puro "log(y)"
+            // Algebrite devuelve "log(y)" para ln(y)
+            if (intLeftRaw.includes("log") && intLeftRaw.includes("y")) {
+                steps += `
+                    <hr style="opacity:0.2; margin:15px 0">
+                    $$ \\text{Despeje Explícito (Aplicando } e^{\\dots} \\text{):} $$
+                    $$ e^{\\ln|y|} = e^{${intRight} + C_1} $$
+                    $$ y = e^{C_1} \\cdot e^{${intRight}} $$
+                    
+                    <div class="mt-3 p-3 bg-light rounded text-center border">
+                        <small class="text-muted text-uppercase fw-bold">Solución Explícita Final</small>
+                        <div style="font-size:1.3em; margin-top:5px; color:#764ba2">
+                            $$ \\boldsymbol{y = C \\cdot e^{${intRight}}} $$
+                        </div>
+                    </div>
+                `;
+            } else {
+                 // Si no es logaritmo, cerramos el bloque normal
+                 steps += `
+                    <div class="mt-3 p-3 bg-light rounded text-center border">
+                        <small class="text-muted text-uppercase fw-bold">Solución General</small>
+                        <div style="font-size:1.3em; margin-top:5px">
+                             $$ \\boldsymbol{${intLeft} = ${intRight} + C} $$
+                        </div>
+                    </div>
+                 `;
+            }
+
+            out.innerHTML = steps;
+            box.style.display = "block";
+            MathJax.typesetPromise([out]);
+        } catch (e) {
+            console.log(e);
+            Swal.fire("Error", "Sintaxis matemática inválida", "error");
+        }
+    }
+
+    // --- LÓGICA EXACTAS ---
+    function solveExact() {
+        let M = document.getElementById("exa_M").value;
+        let N = document.getElementById("exa_N").value;
+        let out = document.getElementById("outExact");
+        let box = document.getElementById("resExact");
+
+        if(!M || !N) return Swal.fire("Atención", "Rellena M y N", "warning");
+
+        try {
+            let dMy = Algebrite.run(`d(${M}, y)`);
+            let dNx = Algebrite.run(`d(${N}, x)`);
+            let diff = Algebrite.run(`simplify(${dMy} - (${dNx}))`);
+
+            if(diff !== "0") {
+                out.innerHTML = `
+                    $$ \\frac{\\partial M}{\\partial y} = ${clean(dMy)} \\quad \\neq \\quad \\frac{\\partial N}{\\partial x} = ${clean(dNx)} $$
+                    <div class="alert alert-danger mt-3">❌ La ecuación <b>NO</b> es exacta.</div>
+                `;
+                box.style.display = "block";
+                MathJax.typesetPromise([out]);
+                return;
+            }
+
+            let F_base = Algebrite.run(`integral(${M}, x)`);
+            let dF_dy = Algebrite.run(`d(${F_base}, y)`);
+            let h_prime = Algebrite.run(`simplify(${N} - (${dF_dy}))`);
+            let h_y = Algebrite.run(`integral(${h_prime}, y)`);
+            
+            let steps = `
+                $$ \\text{Verificación:} \\; \\frac{\\partial M}{\\partial y} = ${clean(dMy)} = \\frac{\\partial N}{\\partial x} $$
+                <div class="text-success text-center fw-bold mb-3">✅ Es Exacta</div>
+                <hr style="opacity:0.2">
+                
+                $$ F = \\int M dx = ${clean(F_base)} + h(y) $$
+                $$ \\frac{\\partial F}{\\partial y} = ${clean(dF_dy)} + h'(y) = ${N} $$
+                $$ h'(y) = ${clean(h_prime)} \\implies h(y) = ${clean(h_y)} $$
+
+                <div class="mt-3 p-3 bg-light rounded text-center border">
+                    <small class="text-muted text-uppercase fw-bold">Solución General</small>
+                    <div style="font-size:1.3em; margin-top:5px">
+                        $$ \\boldsymbol{${clean(F_base)} + ${clean(h_y)} = C} $$
+                    </div>
+                </div>
+            `;
+
+            out.innerHTML = steps;
+            box.style.display = "block";
+            MathJax.typesetPromise([out]);
+
+        } catch (e) {
+            Swal.fire("Error", "Revisa la sintaxis de las funciones", "error");
+        }
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
